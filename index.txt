@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>포켓 영단어 받아쓰기</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --danger: #dc2626;
+      --success: #16a34a;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+      margin: 0;
+      padding: 14px;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 540px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .header h1 { font-size: 18px; margin: 0; font-weight: 800; }
+    .icon-btn {
+      background: #e2e8f0;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      padding: 11px 12px;
+      font-size: 15px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.8; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-sub { background: #e2e8f0; color: #1e293b; }
+    .btn-hint { background: #fef3c7; color: #92400e; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > * { flex: 1; }
+
+    /* 학습 카드 영역 */
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #eff6ff;
+      color: var(--primary);
+    }
+    .badge-wrong { background: #fee2e2; color: var(--danger); }
+    .meaning { font-size: 21px; font-weight: 800; margin: 12px 0 8px; line-height: 1.35; }
+    .example {
+      font-size: 14px;
+      color: #334155;
+      background: #f8fafc;
+      border-left: 3px solid var(--primary);
+      padding: 10px 12px;
+      border-radius: 6px;
+      line-height: 1.5;
+    }
+    .hint-box {
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: #fffbeb;
+      border: 1px dashed #f59e0b;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: #b45309;
+      letter-spacing: 2px;
+      display: none;
+    }
+    .spelling-input {
+      margin-top: 12px;
+      font-size: 18px !important;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+    .result {
+      margin-top: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      text-align: center;
+      min-height: 22px;
+    }
+    .toggle-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #f1f5f9;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .word-list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 14px;
+    }
+    .word-list-item:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>📸 포켓 영단어 받아쓰기</h1>
+    <button class="icon-btn" onclick="toggleSettings()">⚙️ API 키</button>
+  </div>
+
+  <!-- API 키 설정 패널 (저장 후 자동 접힘) -->
+  <div class="card" id="setupBox" style="display:none;">
+    <div class="section-title"><span>Gemini API 키 설정 (스마트폰 내부에만 저장)</span></div>
+    <input type="password" id="apiKeyInput" placeholder="AIzaSy... API 키 입력" />
+    <button class="btn btn-primary" onclick="saveKey()">키 저장 및 닫기</button>
+  </div>
+
+  <!-- 1. 사진 촬영 및 단어장 폴더 지정 -->
+  <div class="card">
+    <div class="section-title">
+      <span>1. 새 단어장 추가 (사진 촬영)</span>
+      <span id="totalBadge" style="color:var(--primary);">총 0단어</span>
+    </div>
+    <input type="text" id="folderNameInput" placeholder="단어장 이름 (비우면 오늘 날짜 자동 입력)" />
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handleImage(event)" />
+    <button class="btn btn-primary" id="scanBtn" onclick="triggerCamera()">📷 사진 찍어 단어 추출하기</button>
+    <div id="statusText" style="font-size:13px; color:var(--muted); margin-top:8px; text-align:center;"></div>
+  </div>
+
+  <!-- 2. 폴더 선택 및 오답 필터 -->
+  <div class="card" id="filterCard" style="display:none;">
+    <div class="section-title">
+      <span>2. 학습할 단어장 선택</span>
+      <button class="icon-btn" style="padding:3px 8px; font-size:12px;" onclick="toggleListModal()">목록 보기</button>
+    </div>
+    <div class="row">
+      <select id="folderSelect" onchange="applyFilter()">
+        <option value="ALL">전체 단어장</option>
+      </select>
+      <button class="icon-btn" style="flex:0 0 auto; background:#fee2e2; color:#dc2626;" onclick="deleteCurrentFolder()">삭제</button>
+    </div>
+
+    <div class="toggle-bar">
+      <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+        <input type="checkbox" id="wrongOnlyCheck" onchange="applyFilter()" style="width:17px; height:17px;" />
+        <span>오답만 모아 풀기 (<span id="wrongCountText">0</span>개)</span>
+      </label>
+      <button class="icon-btn" style="padding:4px 9px; font-size:12px;" onclick="shuffleWords()">🔀 섞기</button>
+    </div>
+  </div>
+
+  <!-- 3. 듣고 스펠링 쓰기 퀴즈 카드 -->
+  <div class="card" id="quizCard" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span class="badge" id="progressText">1 / 10</span>
+      <div>
+        <span class="badge badge-wrong" id="wrongTag" style="display:none;">오답 복습</span>
+        <span class="badge" id="posText" style="background:#f1f5f9; color:#475569;">명사</span>
+      </div>
+    </div>
+
+    <div class="meaning" id="meaningText">뜻이 표시됩니다</div>
+    <div class="example" id="exampleText">예문 빈칸이 표시됩니다</div>
+    <div class="hint-box" id="hintBox"></div>
+
+    <div class="row" style="margin-top:10px;">
+      <button class="btn btn-sub" onclick="speakText('word', 1.0)">🔊 단어 듣기</button>
+      <button class="btn btn-sub" onclick="speakText('word', 0.65)">🐢 느리게</button>
+      <button class="btn btn-hint" onclick="showHint()">💡 힌트</button>
+    </div>
+    <button class="btn btn-sub" style="padding:9px; font-size:13px;" onclick="speakText('sentence', 0.95)">📖 정답 포함 예문 듣기</button>
+
+    <input type="text" class="spelling-input" id="spellingInput" placeholder="영단어 스펠링 입력"
+           autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
+           onkeydown="handleKeyPress(event)" />
+
+    <div class="row">
+      <button class="btn btn-primary" id="checkBtn" onclick="checkAnswer()">정답 확인</button>
+      <button class="btn btn-sub" id="nextBtn" onclick="nextWord()">다음 문제 ➔</button>
+    </div>
+    <div class="result" id="resultText"></div>
+  </div>
+
+  <!-- 저장된 단어 목록 확인 영역 -->
+  <div class="card" id="wordListCard" style="display:none;">
+    <div class="section-title">
+      <span>현재 선택된 단어장 목록</span>
+      <button class="icon-btn" style="padding:2px 8px;" onclick="toggleListModal()">닫기</button>
+    </div>
+    <div id="wordListContainer" style="max-height:260px; overflow-y:auto;"></div>
+  </div>
+
+<script>
+  // 데이터 구조: [{ id, folder, word, pos, meaning, blank_sentence, full_sentence, isWrong }]
+  let allVocab = JSON.parse(localStorage.getItem('pocket_vocab_v2') || '[]');
+  let filteredVocab = [];
+  let currentIndex = 0;
+  let hintLevel = 0;
+  let isAnswered = false;
+
+  window.onload = () => {
+    const savedKey = localStorage.getItem('gemini_api_key');
+    if (!savedKey) {
+      document.getElementById('setupBox').style.display = 'block';
+    } else {
+      document.getElementById('apiKeyInput').value = savedKey;
+    }
+    refreshFolders();
+    applyFilter(false);
+  };
+
+  function toggleSettings() {
+    const box = document.getElementById('setupBox');
+    box.style.display = box.style.display === 'none' ? 'block' : 'none';
+  }
+
+  function saveKey() {
+    const key = document.getElementById('apiKeyInput').value.trim();
+    if (!key) return alert('API 키를 입력해 주세요.');
+    localStorage.setItem('gemini_api_key', key);
+    document.getElementById('setupBox').style.display = 'none';
+    alert('API 키가 저장되었습니다.');
+  }
+
+  function triggerCamera() {
+    if (!localStorage.getItem('gemini_api_key')) {
+      document.getElementById('setupBox').style.display = 'block';
+      return alert('먼저 상단에 Gemini API 키를 입력해 주세요.');
+    }
+    document.getElementById('cameraInput').click();
+  }
+
+  function getTodayLabel() {
+    const d = new Date();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${mm}-${dd} 단어장`;
+  }
+
+  // 이미지 리사이징 후 Base64 변환
+  function resizeImage(file, maxWidth = 1024) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const scale = Math.min(1, maxWidth / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.82).split(',')[1]);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleImage(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const apiKey = localStorage.getItem('gemini_api_key');
+    const folderName = document.getElementById('folderNameInput').value.trim() || getTodayLabel();
+    const scanBtn = document.getElementById('scanBtn');
+    const status = document.getElementById('statusText');
+
+    scanBtn.disabled = true;
+    scanBtn.innerText = '⏳ 사진에서 영단어 추출 중...';
+    status.innerText = 'AI가 단어를 분석하고 받아쓰기 문제를 생성하고 있습니다.';
+
+    try {
+      const base64Data = await resizeImage(file);
+      const prompt = `사진 속 학습할 핵심 영단어(최대 20개)를 추출해 JSON 배열로 반환해.
+      기초 관사/전치사(the, in, is 등)는 제외하고, 표제어는 원형(소문자)으로 정리해.
+      형식: [{"word":"영단어","pos":"품사(명사/동사/형용사/부사)","meaning":"핵심 한국어 뜻(1~2개)","blank_sentence":"해당 단어가 ___ 로 빈칸 처리된 자연스러운 영어 예문","full_sentence":"빈칸이 채워진 완전한 영어 예문"}]`;
+
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: base64Data } }] }],
+          generationConfig: { response_mime_type: 'application/json' }
+        })
+      });
+
+      const data = await res.json();
+      if (!data.candidates) throw new Error('API 응답 오류');
+
+      const extracted = JSON.parse(data.candidates[0].content.parts[0].text);
+      const newItems = extracted.map((item, i) => ({
+        id: Date.now() + '_' + i,
+        folder: folderName,
+        word: item.word.trim().toLowerCase(),
+        pos: item.pos || '',
+        meaning: item.meaning || '',
+        blank_sentence: item.blank_sentence || '',
+        full_sentence: item.full_sentence || '',
+        isWrong: false
+      }));
+
+      allVocab = [...newItems, ...allVocab];
+      saveData();
+
+      refreshFolders(folderName);
+      document.getElementById('wrongOnlyCheck').checked = false;
+      applyFilter(true);
+      status.innerText = `✅ [${folderName}]에 ${newItems.length}개 단어가 추가되었습니다.`;
+    } catch (err) {
+      console.error(err);
+      status.innerText = '❌ 분석에 실패했습니다. API 키와 인터넷 연결을 확인해 주세요.';
+    } finally {
+      scanBtn.disabled = false;
+      scanBtn.innerText = '📷 사진 찍어 단어 추출하기';
+      event.target.value = '';
+    }
+  }
+
+  function saveData() {
+    localStorage.setItem('pocket_vocab_v2', JSON.stringify(allVocab));
+  }
+
+  function refreshFolders(selectTarget = null) {
+    const select = document.getElementById('folderSelect');
+    const prevVal = selectTarget || select.value;
+    const folders = [...new Set(allVocab.map(v => v.folder))];
+
+    select.innerHTML = `<option value="ALL">전체 단어장 (${allVocab.length}개)</option>`;
+    folders.forEach(f => {
+      const count = allVocab.filter(v => v.folder === f).length;
+      const opt = document.createElement('option');
+      opt.value = f;
+      opt.innerText = `${f} (${count}개)`;
+      select.appendChild(opt);
+    });
+
+    if (folders.includes(prevVal)) select.value = prevVal;
+    document.getElementById('totalBadge').innerText = `총 ${allVocab.length}단어`;
+    document.getElementById('filterCard').style.display = allVocab.length > 0 ? 'block' : 'none';
+  }
+
+  function applyFilter(autoSpeak = true) {
+    const selectedFolder = document.getElementById('folderSelect').value;
+    const wrongOnly = document.getElementById('wrongOnlyCheck').checked;
+
+    let baseList = selectedFolder === 'ALL'
+      ? allVocab
+      : allVocab.filter(v => v.folder === selectedFolder);
+
+    const wrongCount = baseList.filter(v => v.isWrong).length;
+    document.getElementById('wrongCountText').innerText = wrongCount;
+
+    filteredVocab = wrongOnly ? baseList.filter(v => v.isWrong) : baseList;
+    currentIndex = 0;
+
+    renderWordList(baseList);
+
+    if (filteredVocab.length === 0) {
+      document.getElementById('quizCard').style.display = 'none';
+      if (wrongOnly && baseList.length > 0) {
+        alert('현재 단어장에 남은 오답이 없습니다! 전체 모드로 전환합니다.');
+        document.getElementById('wrongOnlyCheck').checked = false;
+        applyFilter(false);
+      }
+      return;
+    }
+
+    document.getElementById('quizCard').style.display = 'block';
+    showWord(0, autoSpeak);
+  }
+
+  function shuffleWords() {
+    for (let i = filteredVocab.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [filteredVocab[i], filteredVocab[j]] = [filteredVocab[j], filteredVocab[i]];
+    }
+    currentIndex = 0;
+    showWord(0, true);
+  }
+
+  function showWord(idx, autoSpeak = true) {
+    const item = filteredVocab[idx];
+    hintLevel = 0;
+    isAnswered = false;
+
+    document.getElementById('progressText').innerText = `${idx + 1} / ${filteredVocab.length}`;
+    document.getElementById('posText').innerText = item.pos;
+    document.getElementById('wrongTag').style.display = item.isWrong ? 'inline-block' : 'none';
+    document.getElementById('meaningText').innerText = item.meaning;
+    document.getElementById('exampleText').innerText = item.blank_sentence;
+
+    const hintBox = document.getElementById('hintBox');
+    hintBox.style.display = 'none';
+    hintBox.innerText = '';
+
+    const input = document.getElementById('spellingInput');
+    input.value = '';
+    input.disabled = false;
+    document.getElementById('resultText').innerText = '';
+
+    if (autoSpeak) speakText('word', 1.0);
+  }
+
+  function showHint() {
+    if (!filteredVocab.length) return;
+    const word = filteredVocab[currentIndex].word;
+    const hintBox = document.getElementById('hintBox');
+    hintLevel++;
+
+    if (hintLevel === 1) {
+      // 1단계: 첫 글자 + 총 글자 수
+      const masked = word[0] + ' _'.repeat(word.length - 1);
+      hintBox.innerText = `${masked} (${word.length}글자)`;
+    } else {
+      // 2단계: 첫 글자 + 마지막 글자 공개
+      if (word.length <= 2) {
+        hintBox.innerText = word;
+      } else {
+        const masked = word[0] + ' _'.repeat(word.length - 2) + ' ' + word[word.length - 1];
+        hintBox.innerText = `${masked} (${word.length}글자)`;
+      }
+    }
+    hintBox.style.display = 'block';
+  }
+
+  function speakText(type, rate) {
+    if (!filteredVocab.length) return;
+    window.speechSynthesis.cancel();
+    const item = filteredVocab[currentIndex];
+    const text = type === 'word' ? item.word : (item.full_sentence || item.word);
+
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'en-US';
+    utter.rate = rate;
+    window.speechSynthesis.speak(utter);
+  }
+
+  function handleKeyPress(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!isAnswered) checkAnswer();
+      else nextWord();
+    }
+  }
+
+  function checkAnswer() {
+    if (!filteredVocab.length) return;
+    const item = filteredVocab[currentIndex];
+    const userAns = document.getElementById('spellingInput').value.trim().toLowerCase();
+    const correct = item.word.trim().toLowerCase();
+    const resEl = document.getElementById('resultText');
+
+    if (!userAns) return;
+    isAnswered = true;
+
+    // 원본 배열에서 해당 단어 상태 업데이트
+    const target = allVocab.find(v => v.id === item.id);
+
+    if (userAns === correct) {
+      resEl.style.color = 'var(--success)';
+      resEl.innerText = `⭕ 정답! [ ${correct} ]`;
+      if (target) target.isWrong = false;
+      item.isWrong = false;
+      document.getElementById('wrongTag').style.display = 'none';
+      speakText('word', 1.0);
+    } else {
+      resEl.style.color = 'var(--danger)';
+      resEl.innerText = `❌ 오답! 정답: [ ${correct} ] (오답노트 등록)`;
+      if (target) target.isWrong = true;
+      item.isWrong = true;
+      document.getElementById('wrongTag').style.display = 'inline-block';
+      speakText('word', 0.8);
+    }
+
+    saveData();
+    const selectedFolder = document.getElementById('folderSelect').value;
+    const baseList = selectedFolder === 'ALL' ? allVocab : allVocab.filter(v => v.folder === selectedFolder);
+    document.getElementById('wrongCountText').innerText = baseList.filter(v => v.isWrong).length;
+    renderWordList(baseList);
+  }
+
+  function nextWord() {
+    if (!filteredVocab.length) return;
+    currentIndex = (currentIndex + 1) % filteredVocab.length;
+    showWord(currentIndex, true);
+  }
+
+  function deleteCurrentFolder() {
+    const selectedFolder = document.getElementById('folderSelect').value;
+    const msg = selectedFolder === 'ALL'
+      ? '저장된 모든 단어장을 삭제할까요?'
+      : `[${selectedFolder}] 단어장을 삭제할까요?`;
+
+    if (!confirm(msg)) return;
+
+    if (selectedFolder === 'ALL') {
+      allVocab = [];
+    } else {
+      allVocab = allVocab.filter(v => v.folder !== selectedFolder);
+    }
+    saveData();
+    refreshFolders('ALL');
+    applyFilter(false);
+  }
+
+  function toggleListModal() {
+    const card = document.getElementById('wordListCard');
+    card.style.display = card.style.display === 'none' ? 'block' : 'none';
+  }
+
+  function renderWordList(list) {
+    const container = document.getElementById('wordListContainer');
+    container.innerHTML = list.map(item => `
+      <div class="word-list-item">
+        <div>
+          <strong>${item.word}</strong> <span style="color:var(--muted); font-size:12px;">(${item.pos})</span>
+          ${item.isWrong ? '<span class="badge badge-wrong" style="margin-left:4px;">오답</span>' : ''}
+          <div style="color:#475569; font-size:13px;">${item.meaning}</div>
+        </div>
+        <button class="icon-btn" style="padding:4px 8px;" onclick="speakSingle('${item.word.replace(/'/g, "\\'")}')">🔊</button>
+      </div>
+    `).join('');
+  }
+
+  function speakSingle(word) {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(word);
+    utter.lang = 'en-US';
+    window.speechSynthesis.speak(utter);
+  }
+</script>
+</body>
+</html>
